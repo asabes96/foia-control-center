@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FOIA Control Center</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header class="app-header">
+        <div class="app-brand">
+          <h1 class="app-title">FOIA Control Center</h1>
+          <p class="app-tagline">Public records request manager</p>
+        </div>
+        <div class="app-reporter" id="reporterDisplay">
+          <span class="app-reporter-name" id="reporterName">—</span>
+          <span class="app-reporter-outlet" id="reporterOutlet"></span>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="editReporterBtn" title="Edit reporter profile">
+          Edit profile
+        </button>
+      </header>
+
+      <div class="app-body">
+        <aside class="sidebar" id="requestLogPanel">
+          <div class="sidebar-header">
+            <h2 class="sidebar-title">Request log</h2>
+            <button type="button" class="btn btn-primary btn-sm btn-new-request">+ New Request</button>
+          </div>
+          <p class="request-list-empty" hidden>No requests yet. Create your first one.</p>
+          <div class="request-list" role="list"></div>
+        </aside>
+
+        <main class="editor" id="editorPanel">
+          <div class="editor-empty" id="editorEmpty">
+            <p class="editor-empty-title">No request selected</p>
+            <p class="editor-empty-desc">Choose a request from the log or create a new one.</p>
+          </div>
+
+          <div class="editor-content" id="editorContent" hidden>
+            <div class="editor-toolbar">
+              <h2 class="editor-title" id="editorTitle">New Request</h2>
+              <div class="editor-controls">
+                <label class="status-select-wrap">
+                  <span class="sr-only">Request status</span>
+                  <select id="editorStatus" class="status-select" aria-label="Request status"></select>
+                </label>
+                <div class="view-tabs" id="viewTabs">
+                  <button type="button" class="view-tab view-tab--active" data-view="draft">Draft</button>
+                  <button type="button" class="view-tab" data-view="letter" id="letterTab" disabled>Letter</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="editor-panels">
+              <section class="draft-panel" id="draftPanel">
+                <div class="form-grid">
+                  <label class="field">
+                    <span class="field-label">Agency Name</span>
+                    <input type="text" id="fAgency" placeholder="e.g. Chicago Police Department" />
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Jurisdiction</span>
+                    <select id="fJurisdiction"></select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Agency Email</span>
+                    <input type="email" id="fEmail" placeholder="foia@agency.gov" />
+                  </label>
+                  <label class="field field--full">
+                    <span class="field-label">Date range of records sought</span>
+                    <input type="text" id="fDateRange" placeholder="e.g. Jan. 1 – March 31, 2025" />
+                  </label>
+                </div>
+                <label class="field field--grow">
+                  <span class="field-label">What are you looking for? (plain language)</span>
+                  <textarea
+                    id="fPrompt"
+                    rows="8"
+                    placeholder="Describe the records you need in everyday language…"
+                  ></textarea>
+                </label>
+                <div class="draft-actions">
+                  <button type="button" class="btn btn-accent" id="generateBtn">
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                    Generate Formal Request
+                  </button>
+                  <span class="char-count" id="charCount">0 chars</span>
+                </div>
+              </section>
+
+              <section class="letter-panel" id="letterPanel" hidden>
+                <div class="letter-toolbar">
+                  <a class="btn btn-accent" id="mailLink" href="#">Open in Mail</a>
+                  <p class="mail-fallback" id="mailFallback" hidden></p>
+                  <button type="button" class="btn btn-secondary" id="copyMailtoBtn" hidden>Copy mailto link</button>
+                  <button type="button" class="btn btn-secondary" id="copyLetterBtn">Copy letter</button>
+                  <button type="button" class="btn btn-secondary" id="markSentBtn">Mark sent</button>
+                  <label class="status-select-wrap letter-status-wrap">
+                    <span class="field-label">Status</span>
+                    <select id="letterStatus" class="status-select"></select>
+                  </label>
+                  <button type="button" class="btn btn-ghost" id="editDraftBtn">← Edit draft</button>
+                </div>
+                <div class="letter-body-wrap">
+                  <div
+                    id="letterBody"
+                    class="letter-body"
+                    contenteditable="true"
+                    spellcheck="true"
+                    aria-label="Generated request letter"
+                  ></div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer class="status-bar" id="statusBar">
+        <span class="status-dot status-dot--idle" aria-hidden="true"></span>
+        <span class="status-text">Ready</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
