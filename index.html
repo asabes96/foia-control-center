@@ -22,8 +22,17 @@
           <span class="app-reporter-name" id="reporterName">—</span>
           <span class="app-reporter-outlet" id="reporterOutlet"></span>
         </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="editReporterBtn" title="Edit reporter profile">
-          Edit profile
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm btn-icon"
+          id="editReporterBtn"
+          title="Settings"
+          aria-label="Reporter settings"
+        >
+          <svg class="icon-gear" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>
+          </svg>
         </button>
       </header>
 
@@ -31,7 +40,7 @@
         <aside class="sidebar" id="requestLogPanel">
           <div class="sidebar-header">
             <h2 class="sidebar-title">Request log</h2>
-            <button type="button" class="btn btn-primary btn-sm btn-new-request">+ New Request</button>
+            <button type="button" class="btn btn-primary btn-sm btn-new-request">＋ New Request</button>
           </div>
           <p class="request-list-empty" hidden>No requests yet. Create your first one.</p>
           <div class="request-list" role="list"></div>
@@ -98,10 +107,21 @@
               <section class="letter-panel" id="letterPanel" hidden>
                 <div class="letter-toolbar">
                   <a class="btn btn-accent" id="mailLink" href="#">Open in Mail</a>
-                  <p class="mail-fallback" id="mailFallback" hidden></p>
-                  <button type="button" class="btn btn-secondary" id="copyMailtoBtn" hidden>Copy mailto link</button>
-                  <button type="button" class="btn btn-secondary" id="copyLetterBtn">Copy letter</button>
-                  <button type="button" class="btn btn-secondary" id="markSentBtn">Mark sent</button>
+                  <div class="mailto-fallback" id="mailtoFallback" hidden>
+                    <label class="mailto-fallback-label" for="mailtoUrl">Open in Mail</label>
+                    <input
+                      type="text"
+                      readonly
+                      id="mailtoUrl"
+                      class="mailto-url-input"
+                      aria-label="Mailto URL for Open in Mail"
+                    />
+                    <p class="mailto-fallback-hint">
+                      Letter too long for one-click open — click to select URL, Cmd+C, paste into browser bar
+                    </p>
+                  </div>
+                  <button type="button" class="btn btn-secondary" id="copyLetterBtn">Copy</button>
+                  <button type="button" class="btn btn-secondary" id="markSentBtn">Mark Sent</button>
                   <label class="status-select-wrap letter-status-wrap">
                     <span class="field-label">Status</span>
                     <select id="letterStatus" class="status-select"></select>

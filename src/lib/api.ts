@@ -1,14 +1,31 @@
 import { getJurisdiction } from '../data/jurisdictions';
+import { buildDemoLetter } from './demoLetter';
 import type { FoiaRequest, Reporter } from '../types';
 
 const SYSTEM_PROMPT =
-  'You are a precise, formal public records attorney drafting FOIA/public records requests on behalf of a journalist. Use the correct statutory citation for the jurisdiction specified. Use standard formal FOIA letter format (header, salutation, request paragraphs, fee waiver paragraph citing journalistic status, closing). Do not include placeholder brackets — fill in all provided information. Output ONLY the letter text, nothing else.';
+  'You are a formal public records attorney drafting FOIA requests for a journalist. Use the correct statutory citation and response deadline for the jurisdiction. Include a fee waiver citing news media status. Use standard FOIA letter format. Output only the letter text, no commentary.';
 
 const API_URL = import.meta.env.DEV
   ? '/v1/messages'
   : 'https://api.anthropic.com/v1/messages';
 
 const MODEL = 'claude-sonnet-4-20250514';
+const ANTHROPIC_VERSION = '2023-06-01';
+
+export type GenerateMode = 'demo' | 'live';
+
+export interface GenerateResult {
+  letter: string;
+  mode: GenerateMode;
+}
+
+function formatToday(): string {
+  return new Date().toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
 
 function buildUserPrompt(request: FoiaRequest, reporter: Reporter): string {
   const j = getJurisdiction(request.jurisdiction);
@@ -17,27 +34,36 @@ function buildUserPrompt(request: FoiaRequest, reporter: Reporter): string {
 
   return `Draft a formal public records request letter with these details:
 
-Reporter: ${reporter.name}, ${reporter.title}, ${reporter.outlet}
-Reporter Email: ${reporter.email}
-Agency: ${request.agency || 'the agency'}
-Agency Email: ${request.email || 'not provided'}
-Jurisdiction/Statute: ${statute}
+Today's date: ${formatToday()}
+Reporter name: ${reporter.name}
+Reporter title: ${reporter.title}
+Reporter outlet/publication: ${reporter.outlet}
+Reporter email: ${reporter.email}
+Agency name: ${request.agency || 'the agency'}
+Agency email: ${request.email || 'not provided'}
+Jurisdiction statute: ${statute}
 Statutory response deadline: ${deadline}
 Date range of records sought: ${request.dateRange || 'not specified'}
 
-What the reporter is looking for (plain language):
+Plain-language description of records sought:
 "${request.prompt}"
 
 Write the complete, formal public records request letter ready to send.`;
 }
 
-export async function generateLetter(
+async function generateLiveLetter(
   request: FoiaRequest,
   reporter: Reporter,
+  apiKey: string,
 ): Promise<string> {
   const response = await fetch(API_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': ANTHROPIC_VERSION,
+      'anthropic-dangerous-direct-browser-access': 'true',
+    },
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 4096,
@@ -62,4 +88,20 @@ export async function generateLetter(
   }
 
   return text;
+}
+
+export async function generateLetter(
+  request: FoiaRequest,
+  reporter: Reporter,
+  apiKey: string,
+): Promise<GenerateResult> {
+  if (!apiKey.trim()) {
+    return {
+      letter: buildDemoLetter(request, reporter),
+      mode: 'demo',
+    };
+  }
+
+  const letter = await generateLiveLetter(request, reporter, apiKey.trim());
+  return { letter, mode: 'live' };
 }

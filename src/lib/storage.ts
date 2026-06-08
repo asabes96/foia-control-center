@@ -1,7 +1,9 @@
 import type { FoiaRequest, Reporter } from '../types';
 
 const REQUESTS_KEY = 'foiaRequests';
-const REPORTER_KEY = 'foiaReporter';
+const REPORTER_KEY = 'reporterProfile';
+const LEGACY_REPORTER_KEY = 'foiaReporter';
+const API_KEY_STORAGE = 'anthropicApiKey';
 
 export function loadRequests(): FoiaRequest[] {
   try {
@@ -21,8 +23,15 @@ export function saveRequests(requests: FoiaRequest[]): void {
 export function loadReporter(): Reporter | null {
   try {
     const raw = localStorage.getItem(REPORTER_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw) as Reporter;
+    if (raw) return JSON.parse(raw) as Reporter;
+
+    const legacy = localStorage.getItem(LEGACY_REPORTER_KEY);
+    if (!legacy) return null;
+
+    const reporter = JSON.parse(legacy) as Reporter;
+    localStorage.setItem(REPORTER_KEY, legacy);
+    localStorage.removeItem(LEGACY_REPORTER_KEY);
+    return reporter;
   } catch {
     return null;
   }
@@ -30,6 +39,27 @@ export function loadReporter(): Reporter | null {
 
 export function saveReporter(reporter: Reporter): void {
   localStorage.setItem(REPORTER_KEY, JSON.stringify(reporter));
+  localStorage.removeItem(LEGACY_REPORTER_KEY);
+}
+
+export function loadApiKey(): string {
+  const stored = localStorage.getItem(API_KEY_STORAGE);
+  if (stored?.trim()) return stored.trim();
+  const envKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
+  return typeof envKey === 'string' ? envKey.trim() : '';
+}
+
+export function saveApiKey(apiKey: string): void {
+  const trimmed = apiKey.trim();
+  if (trimmed) {
+    localStorage.setItem(API_KEY_STORAGE, trimmed);
+  } else {
+    localStorage.removeItem(API_KEY_STORAGE);
+  }
+}
+
+export function hasApiKey(): boolean {
+  return loadApiKey().length > 0;
 }
 
 export function createRequest(): FoiaRequest {

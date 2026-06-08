@@ -5,8 +5,10 @@ import './styles/components.css';
 import { generateLetter } from './lib/api';
 import {
   createRequest,
+  loadApiKey,
   loadReporter,
   loadRequests,
+  saveApiKey,
   saveReporter,
   saveRequests,
 } from './lib/storage';
@@ -20,6 +22,7 @@ import type { EditorView, FoiaRequest, Reporter, RequestStatus } from './types';
 class App {
   requests: FoiaRequest[] = loadRequests();
   reporter: Reporter | null = loadReporter();
+  apiKey: string = loadApiKey();
   activeId: string | null = null;
   view: EditorView = 'draft';
 
@@ -91,7 +94,7 @@ class App {
     this.requestLog.render(this.requests, this.activeId);
 
     if (!this.reporter) {
-      this.openReporterModal();
+      this.openReporterModal(true);
     }
   }
 
@@ -110,12 +113,14 @@ class App {
     }
   }
 
-  private openReporterModal(): void {
-    showReporterModal(this.reporter, (reporter) => {
-      this.reporter = reporter;
-      saveReporter(reporter);
+  private openReporterModal(isFirstSetup = false): void {
+    showReporterModal(this.reporter, this.apiKey, (payload) => {
+      this.reporter = payload.reporter;
+      this.apiKey = payload.apiKey;
+      saveReporter(payload.reporter);
+      saveApiKey(payload.apiKey);
       this.updateReporterHeader();
-    });
+    }, isFirstSetup);
   }
 
   private updateReporterHeader(): void {
@@ -217,7 +222,7 @@ class App {
 
   private async handleGenerate(): Promise<void> {
     if (!this.reporter) {
-      this.openReporterModal();
+      this.openReporterModal(true);
       this.statusBar.set('error', 'Set up your reporter profile first');
       return;
     }
@@ -235,14 +240,18 @@ class App {
     this.draftEditor.setGenerating(true);
 
     try {
-      const letter = await generateLetter(r, this.reporter);
+      const { letter, mode } = await generateLetter(r, this.reporter, this.apiKey);
       r.letter = letter;
       this.persist();
 
       this.letterTab.disabled = false;
       this.letterEditor.load(r);
       this.setView('letter');
-      this.statusBar.set('success', 'Letter ready — review and open in Mail');
+      const msg =
+        mode === 'demo'
+          ? 'Demo letter ready — add your API key in Settings for live generation'
+          : 'Letter ready — review and open in Mail';
+      this.statusBar.set('success', msg);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to generate letter';
       this.statusBar.set('error', msg);
