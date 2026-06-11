@@ -1,7 +1,4 @@
-import {
-  buildRequestMailto,
-  isMailtoTooLong,
-} from '../lib/mailto';
+import { buildRequestMailto } from '../lib/mailto';
 import type { FoiaRequest, RequestStatus } from '../types';
 
 const STATUS_OPTIONS: { value: RequestStatus; label: string }[] = [
@@ -22,8 +19,7 @@ export interface LetterEditorCallbacks {
 export class LetterEditor {
   readonly root: HTMLElement;
   private readonly letterBody: HTMLElement;
-  private readonly mailLink: HTMLAnchorElement;
-  private readonly mailtoFallback: HTMLElement;
+  private readonly mailtoBar: HTMLElement;
   private readonly mailtoUrl: HTMLInputElement;
   private readonly statusSelect: HTMLSelectElement;
   private debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -35,11 +31,11 @@ export class LetterEditor {
   ) {
     this.root = container;
     this.letterBody = container.querySelector('#letterBody')!;
-    this.mailLink = container.querySelector('#mailLink') as HTMLAnchorElement;
-    this.mailtoFallback = container.querySelector('#mailtoFallback')!;
+    this.mailtoBar = container.querySelector('#mailtoBar')!;
     this.mailtoUrl = container.querySelector('#mailtoUrl') as HTMLInputElement;
     this.statusSelect = container.querySelector('#letterStatus') as HTMLSelectElement;
 
+    container.querySelector('#openMailBtn')!.addEventListener('click', () => this.showMailto());
     container.querySelector('#copyLetterBtn')!.addEventListener('click', () => this.copyLetter());
     container.querySelector('#markSentBtn')!.addEventListener('click', () => this.callbacks.onMarkSent());
     container.querySelector('#editDraftBtn')!.addEventListener('click', () => this.callbacks.onEdit());
@@ -47,9 +43,9 @@ export class LetterEditor {
       this.callbacks.onStatusChange(this.statusSelect.value as RequestStatus);
     });
 
-    const selectMailtoUrl = () => this.mailtoUrl.select();
-    this.mailtoUrl.addEventListener('click', selectMailtoUrl);
-    this.mailtoUrl.addEventListener('focus', selectMailtoUrl);
+    const selectUrl = () => this.mailtoUrl.select();
+    this.mailtoUrl.addEventListener('click', selectUrl);
+    this.mailtoUrl.addEventListener('focus', selectUrl);
 
     this.letterBody.addEventListener('input', () => this.scheduleChange());
 
@@ -73,7 +69,7 @@ export class LetterEditor {
     this.currentRequest = request;
     this.letterBody.textContent = request.letter;
     this.statusSelect.value = request.status;
-    this.updateMailLink();
+    this.updateMailtoValue();
   }
 
   readLetter(): string {
@@ -82,28 +78,25 @@ export class LetterEditor {
 
   setLetter(text: string): void {
     this.letterBody.textContent = text;
-    this.updateMailLink();
+    this.updateMailtoValue();
   }
 
   updateMailLink(): void {
+    this.updateMailtoValue();
+  }
+
+  private updateMailtoValue(): void {
     const r = this.currentRequest;
     if (!r) return;
+    const mailto = buildRequestMailto(r.agency, r.email, this.readLetter());
+    this.mailtoUrl.value = mailto;
+  }
 
-    const letter = this.readLetter();
-    const url = buildRequestMailto(r.agency, r.email, letter);
-    const tooLong = isMailtoTooLong(url);
-
-    if (tooLong) {
-      this.mailLink.hidden = true;
-      this.mailLink.removeAttribute('href');
-      this.mailtoFallback.hidden = false;
-      this.mailtoUrl.value = url;
-    } else {
-      this.mailLink.hidden = false;
-      this.mailLink.href = url;
-      this.mailtoFallback.hidden = true;
-      this.mailtoUrl.value = '';
-    }
+  private showMailto(): void {
+    this.updateMailtoValue();
+    this.mailtoBar.hidden = false;
+    this.mailtoUrl.focus();
+    this.mailtoUrl.select();
   }
 
   async copyLetterToClipboard(): Promise<void> {

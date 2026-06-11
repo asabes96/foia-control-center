@@ -3,6 +3,7 @@ import './styles/layout.css';
 import './styles/components.css';
 
 import { generateLetter } from './lib/api';
+import { calculateResponseDue } from './lib/deadlines';
 import {
   createRequest,
   loadApiKey,
@@ -17,7 +18,8 @@ import { LetterEditor } from './ui/letterEditor';
 import { RequestLog } from './ui/requestLog';
 import { showReporterModal } from './ui/reporterModal';
 import { StatusBar } from './ui/statusBar';
-import type { EditorView, FoiaRequest, Reporter, RequestStatus } from './types';
+import { TrackingPanel } from './ui/trackingPanel';
+import type { AppSection, EditorView, FoiaRequest, Reporter, RequestStatus } from './types';
 
 class App {
   requests: FoiaRequest[] = loadRequests();
@@ -25,12 +27,16 @@ class App {
   apiKey: string = loadApiKey();
   activeId: string | null = null;
   view: EditorView = 'draft';
+  section: AppSection = 'creation';
 
   private readonly statusBar: StatusBar;
   private readonly requestLog: RequestLog;
   private readonly draftEditor: DraftEditor;
   private readonly letterEditor: LetterEditor;
+  private readonly trackingPanel: TrackingPanel;
 
+  private readonly creationSection: HTMLElement;
+  private readonly trackingSection: HTMLElement;
   private readonly editorEmpty: HTMLElement;
   private readonly editorContent: HTMLElement;
   private readonly editorTitle: HTMLElement;
@@ -44,6 +50,8 @@ class App {
   constructor() {
     this.statusBar = new StatusBar(document.getElementById('statusBar')!);
 
+    this.creationSection = document.getElementById('creationSection')!;
+    this.trackingSection = document.getElementById('trackingSection')!;
     this.editorEmpty = document.getElementById('editorEmpty')!;
     this.editorContent = document.getElementById('editorContent')!;
     this.editorTitle = document.getElementById('editorTitle')!;
@@ -74,11 +82,27 @@ class App {
       onCopied: (msg) => this.statusBar.set('success', msg),
     });
 
+    this.trackingPanel = new TrackingPanel(document.getElementById('trackingPanel')!, {
+      onUpdate: (id, updates) => this.updateRequest(id, updates),
+      onOpenRequest: (id) => {
+        this.setSection('creation');
+        this.selectRequest(id);
+      },
+      onNotify: (msg, type) => this.statusBar.set(type === 'error' ? 'error' : 'success', msg),
+    });
+
     document.querySelectorAll('.view-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         const v = (btn as HTMLElement).dataset.view as EditorView;
         if (v === 'letter' && this.letterTab.disabled) return;
         this.setView(v);
+      });
+    });
+
+    document.querySelectorAll('.app-nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = (btn as HTMLElement).dataset.section as AppSection;
+        this.setSection(s);
       });
     });
 
@@ -92,9 +116,32 @@ class App {
 
     this.updateReporterHeader();
     this.requestLog.render(this.requests, this.activeId);
+    this.trackingPanel.render(this.requests);
+
+    if (this.requests.length > 0 && !this.activeId) {
+      const newest = [...this.requests].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )[0];
+      this.selectRequest(newest.id);
+    }
 
     if (!this.reporter) {
       this.openReporterModal(true);
+    }
+  }
+
+  private setSection(section: AppSection): void {
+    this.section = section;
+    this.creationSection.hidden = section !== 'creation';
+    this.trackingSection.hidden = section !== 'tracking';
+
+    document.querySelectorAll('.app-nav-tab').forEach((btn) => {
+      const el = btn as HTMLElement;
+      el.classList.toggle('app-nav-tab--active', el.dataset.section === section);
+    });
+
+    if (section === 'tracking') {
+      this.trackingPanel.render(this.requests);
     }
   }
 
@@ -140,6 +187,31 @@ class App {
   private persist(): void {
     saveRequests(this.requests);
     this.requestLog.render(this.requests, this.activeId);
+    if (this.section === 'tracking') {
+      this.trackingPanel.render(this.requests);
+    }
+  }
+
+  private updateRequest(id: string, updates: Partial<FoiaRequest>): void {
+    const r = this.requests.find((req) => req.id === id);
+    if (!r) return;
+    Object.assign(r, updates);
+    this.persist();
+    this.trackingPanel.render(this.requests);
+  }
+
+  private applyTrackingFields(r: FoiaRequest, status: RequestStatus): void {
+    if (status !== 'draft' && !r.sentAt) {
+      r.sentAt = new Date().toISOString();
+      if (!r.responseDue) {
+        const due = calculateResponseDue(r.sentAt, r.jurisdiction);
+        if (due) r.responseDue = due;
+      }
+    }
+    if (status === 'draft') {
+      r.sentAt = undefined;
+      r.responseDue = undefined;
+    }
   }
 
   private newRequest(): void {
@@ -213,11 +285,16 @@ class App {
     const r = this.getActive();
     if (!r) return;
     r.status = status;
+    this.applyTrackingFields(r, status);
     this.editorStatus.value = status;
     const letterStatus = document.getElementById('letterStatus') as HTMLSelectElement;
     if (letterStatus) letterStatus.value = status;
     this.persist();
-    this.statusBar.set('success', `Status set to ${status.toUpperCase()}`);
+    const msg =
+      status === 'sent'
+        ? 'Marked sent — view in Tracking tab for deadlines'
+        : `Status set to ${status.toUpperCase()}`;
+    this.statusBar.set('success', msg);
   }
 
   private async handleGenerate(): Promise<void> {
@@ -250,7 +327,7 @@ class App {
       const msg =
         mode === 'demo'
           ? 'Demo letter ready — add your API key in Settings for live generation'
-          : 'Letter ready — review and open in Mail';
+          : 'Letter ready — review and use Open in Mail';
       this.statusBar.set('success', msg);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to generate letter';

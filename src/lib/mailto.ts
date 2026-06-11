@@ -8,11 +8,13 @@ export interface MailtoParams {
 }
 
 export function buildMailtoUrl({ to, subject, body }: MailtoParams): string {
-  const params = new URLSearchParams();
-  if (subject) params.set('subject', subject);
-  if (body) params.set('body', body);
-  const qs = params.toString();
   const recipient = encodeURIComponent(to.trim());
+  const parts: string[] = [];
+  // Use encodeURIComponent (%20) — not URLSearchParams (+), which Apple Mail
+  // leaves literal in subject/body.
+  if (subject) parts.push(`subject=${encodeURIComponent(subject)}`);
+  if (body) parts.push(`body=${encodeURIComponent(body)}`);
+  const qs = parts.join('&');
   return qs ? `mailto:${recipient}?${qs}` : `mailto:${recipient}`;
 }
 

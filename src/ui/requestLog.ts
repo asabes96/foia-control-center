@@ -18,7 +18,7 @@ export class RequestLog {
   private readonly emptyEl: HTMLElement;
 
   constructor(
-    private readonly root: HTMLElement,
+    root: HTMLElement,
     private callbacks: RequestLogCallbacks,
   ) {
     this.listEl = root.querySelector('.request-list')!;

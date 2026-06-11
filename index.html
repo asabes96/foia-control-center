@@ -18,6 +18,10 @@
           <h1 class="app-title">FOIA Control Center</h1>
           <p class="app-tagline">Public records request manager</p>
         </div>
+        <nav class="app-nav" id="appNav" aria-label="Main navigation">
+          <button type="button" class="app-nav-tab app-nav-tab--active" data-section="creation">FOIA Creation</button>
+          <button type="button" class="app-nav-tab" data-section="tracking">Tracking</button>
+        </nav>
         <div class="app-reporter" id="reporterDisplay">
           <span class="app-reporter-name" id="reporterName">—</span>
           <span class="app-reporter-outlet" id="reporterOutlet"></span>
@@ -36,10 +40,10 @@
         </button>
       </header>
 
-      <div class="app-body">
+      <div class="app-body" id="creationSection">
         <aside class="sidebar" id="requestLogPanel">
           <div class="sidebar-header">
-            <h2 class="sidebar-title">Request log</h2>
+            <h2 class="sidebar-title">Request Log</h2>
             <button type="button" class="btn btn-primary btn-sm btn-new-request">＋ New Request</button>
           </div>
           <p class="request-list-empty" hidden>No requests yet. Create your first one.</p>
@@ -106,20 +110,7 @@
 
               <section class="letter-panel" id="letterPanel" hidden>
                 <div class="letter-toolbar">
-                  <a class="btn btn-accent" id="mailLink" href="#">Open in Mail</a>
-                  <div class="mailto-fallback" id="mailtoFallback" hidden>
-                    <label class="mailto-fallback-label" for="mailtoUrl">Open in Mail</label>
-                    <input
-                      type="text"
-                      readonly
-                      id="mailtoUrl"
-                      class="mailto-url-input"
-                      aria-label="Mailto URL for Open in Mail"
-                    />
-                    <p class="mailto-fallback-hint">
-                      Letter too long for one-click open — click to select URL, Cmd+C, paste into browser bar
-                    </p>
-                  </div>
+                  <button type="button" class="btn btn-accent" id="openMailBtn">Open in Mail</button>
                   <button type="button" class="btn btn-secondary" id="copyLetterBtn">Copy</button>
                   <button type="button" class="btn btn-secondary" id="markSentBtn">Mark Sent</button>
                   <label class="status-select-wrap letter-status-wrap">
@@ -127,6 +118,18 @@
                     <select id="letterStatus" class="status-select"></select>
                   </label>
                   <button type="button" class="btn btn-ghost" id="editDraftBtn">← Edit draft</button>
+                </div>
+                <div class="mailto-bar" id="mailtoBar" hidden>
+                  <label class="mailto-bar-label" for="mailtoUrl">
+                    Click the link below to select it, then Cmd+C and paste into your browser address bar to open Apple Mail
+                  </label>
+                  <input
+                    type="text"
+                    readonly
+                    id="mailtoUrl"
+                    class="compose-url-input"
+                    aria-label="Mailto URL"
+                  />
                 </div>
                 <div class="letter-body-wrap">
                   <div
@@ -142,6 +145,10 @@
           </div>
         </main>
       </div>
+
+      <section class="tracking-section" id="trackingSection" hidden>
+        <div class="tracking-panel" id="trackingPanel"></div>
+      </section>
 
       <footer class="status-bar" id="statusBar">
         <span class="status-dot status-dot--idle" aria-hidden="true"></span>
